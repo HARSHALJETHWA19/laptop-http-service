@@ -5,7 +5,6 @@ Clone or download this repo, then open a terminal in its folder. The launcher ch
 | Platform | Start command |
 | --- | --- |
 | Windows (PowerShell) | `powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1` |
-| macOS or Linux | `sh ./start.sh` |
 | Docker Compose directly | `docker compose up -d --build --wait` |
 
 The first build downloads a public Python image. The service needs no account or card. Open [the greeting](http://127.0.0.1:8080/hello) or [the health endpoint](http://127.0.0.1:8080/healthz). A healthy service returns `{"status": "ok"}` and appears as `healthy` in `docker compose ps`.
