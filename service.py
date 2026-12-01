@@ -1,4 +1,5 @@
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -9,7 +10,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         if path == "/healthz":
             self.send_json(200, {"status": "ok"})
         elif path == "/hello":
-            self.send_json(200, {"message": "Hello from the laptop service!"})
+            greeting = os.environ.get("GREETING", "Hello from the laptop service!")
+            self.send_json(200, {"message": greeting})
         else:
             self.send_json(404, {"error": "not found"})
 
