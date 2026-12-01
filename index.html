@@ -22,6 +22,7 @@
     button { margin-top: 1.25rem; background: #1c5545; color: white; font: inherit; font-weight: 650; border: 0; border-radius: .55rem; padding: .62rem 1rem; cursor: pointer; }
     button:hover { background: #133f33; }
     button:disabled { opacity: .62; cursor: wait; }
+    footer { margin-top: 1.25rem; }
     :focus-visible { outline: 3px solid #27735b; outline-offset: 4px; }
     @media (max-width: 33rem) { .endpoints { grid-template-columns: 1fr; } }
   </style>
@@ -30,35 +31,54 @@
   <main>
     <header>
       <h1>Laptop HTTP service</h1>
-      <p>Try the two live endpoints. Each sends a request to the service running on the laptop.</p>
+      <p id="intro">Try the two endpoints on the service running on the laptop.</p>
     </header>
     <div class="endpoints">
       <section aria-labelledby="health-label">
         <h2 id="health-label">Health check</h2>
         <p class="result" id="health-result" role="status">Checking service health…</p>
-        <a href="/healthz">Open <code>/healthz</code></a>
+        <a id="health-link" href="/healthz">Open <code>/healthz</code></a>
       </section>
       <section aria-labelledby="greeting-label">
         <h2 id="greeting-label">Greeting</h2>
         <p class="result" id="greeting-result" role="status">Loading greeting…</p>
-        <a href="/hello">Open <code>/hello</code></a>
+        <a id="greeting-link" href="/hello?format=json">Open <code>/hello</code> JSON</a>
       </section>
     </div>
     <button type="button" id="refresh">Refresh both</button>
+    <footer id="preview-footer" hidden>
+      <a href="https://github.com/HARSHALJETHWA19/laptop-http-service#readme">Get the code and run the Docker service</a>
+    </footer>
     <noscript><p>Open either endpoint above to see its response.</p></noscript>
   </main>
   <script>
     const refresh = document.getElementById('refresh');
+    const isPreview = location.hostname.endsWith('.github.io');
+    const healthLink = document.getElementById('health-link');
+    const greetingLink = document.getElementById('greeting-link');
+
+    if (isPreview) {
+      document.getElementById('intro').textContent = 'Hosted preview with sample API responses. To test the running service and crash recovery, use the Docker instructions below.';
+      document.getElementById('preview-footer').hidden = false;
+      healthLink.href = './healthz.json';
+      healthLink.textContent = 'View example health JSON';
+      greetingLink.href = './hello.json';
+      greetingLink.textContent = 'View example greeting JSON';
+    }
 
     async function showResponse(path, resultId, format) {
       const result = document.getElementById(resultId);
       result.dataset.state = '';
       result.textContent = 'Checking…';
       try {
-        const response = await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+        const response = await fetch(path, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000),
+        });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const message = format(await response.json());
-        result.textContent = `${message} · HTTP ${response.status}`;
+        result.textContent = isPreview ? `Example response · ${message}` : `${message} · HTTP ${response.status}`;
         result.dataset.state = 'ok';
       } catch (error) {
         result.textContent = `Check failed (${error.name === 'TimeoutError' ? 'timed out' : error.message}).`;
@@ -69,11 +89,11 @@
     async function checkEndpoints() {
       refresh.disabled = true;
       await Promise.all([
-        showResponse('/healthz', 'health-result', ({ status }) => {
+        showResponse(healthLink.href, 'health-result', ({ status }) => {
           if (status !== 'ok') throw new Error('unhealthy response');
           return 'Healthy';
         }),
-        showResponse('/hello', 'greeting-result', ({ message }) => {
+        showResponse(greetingLink.href, 'greeting-result', ({ message }) => {
           if (typeof message !== 'string') throw new Error('invalid greeting');
           return message;
         }),
