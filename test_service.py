@@ -29,6 +29,17 @@ class ServiceTest(unittest.TestCase):
     def test_health(self):
         self.assert_response("/healthz", 200, {"status": "ok"})
 
+    def test_home_links_to_both_endpoints(self):
+        connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=2)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/")
+        response = connection.getresponse()
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.getheader("Content-Type"), "text/html; charset=utf-8")
+        page = response.read().decode("utf-8")
+        self.assertIn('href="/healthz"', page)
+        self.assertIn('href="/hello"', page)
+
     def test_routes(self):
         for path, status, payload in (
             ("/hello", 200, {"message": "Hello from the laptop service!"}),
